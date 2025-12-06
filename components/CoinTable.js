@@ -2,8 +2,9 @@
 import { useState, useMemo } from "react";
 import useSWR from "swr";
 import { BACKEND_URL } from "@/app/lib/config";
+import { useRouter } from "next/navigation";
 
-const API_URL = "http://127.0.0.1:5000/api/price/bitcoin";
+const API_URL = `${BACKEND_URL}/coins/top100`;
 
 const fetcher = async (url) => {
   const token = localStorage.getItem("token");
@@ -15,7 +16,6 @@ const fetcher = async (url) => {
   });
 
   if (!res.ok) throw new Error("Failed to fetch price");
-
   return res.json();
 };
 
@@ -31,20 +31,34 @@ export default function CoinTable() {
   const [search, setSearch] = useState("");
   const [sortType, setSortType] = useState("");
 
-  const coins = useMemo(() => {
-    if (!coin) return [];
+  // 🔹 MODAL STATES (moved inside component)
+  const [selectedCoin, setSelectedCoin] = useState(null);
+  const [showModal, setShowModal] = useState(false);
 
-    return [
-      {
-        id: coin.symbol.toLowerCase(),
-        name: coin.symbol.toUpperCase(),
-        image: "https://assets.coingecko.com/coins/images/1/large/bitcoin.png", 
-        current_price: coin.price_usd,
-        price_change_percentage_24h: 0, 
-        market_cap: 0,
-        total_volume: 0,
-      },
-    ];
+const router = useRouter();
+
+const handleRowClick = (coin) => {
+  router.push(`/coin/${coin.id}`);
+};
+
+
+  const closeModal = () => {
+    setShowModal(false);
+    setSelectedCoin(null);
+  };
+
+  const coins = useMemo(() => {
+    if (!coin || !Array.isArray(coin)) return [];
+
+    return coin.map((c) => ({
+      id: c.id,
+      name: c.symbol?.toUpperCase() || "",
+      image: c.image,
+      current_price: c.current_price || 0,
+      price_change_percentage_24h: c.price_change_percentage_24h || 0,
+      market_cap: c.market_cap || 0,
+      total_volume: c.total_volume || 0,
+    }));
   }, [coin]);
 
   const filteredData = useMemo(() => {
@@ -55,9 +69,8 @@ export default function CoinTable() {
 
   const sortedData = useMemo(() => {
     const arr = [...filteredData];
-    if (sortType === "price") {
+    if (sortType === "price")
       arr.sort((a, b) => b.current_price - a.current_price);
-    }
     return arr;
   }, [filteredData, sortType]);
 
@@ -105,6 +118,7 @@ export default function CoinTable() {
           {sortedData.map((coin) => (
             <tr
               key={coin.id}
+              onClick={() => handleRowClick(coin)}
               className="border-b border-gray-700 hover:bg-gray-700/40 cursor-pointer"
             >
               <td className="flex items-center gap-2 p-3">
@@ -123,6 +137,61 @@ export default function CoinTable() {
           ))}
         </tbody>
       </table>
+
+      {/* 🔹 Modal */}
+      {showModal && selectedCoin && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50">
+          <div className="bg-gray-800 p-6 rounded-xl w-[350px] md:w-[500px] shadow-xl animate-fadeIn">
+            <div className="flex justify-between items-center border-b border-gray-600 pb-3 mb-4">
+              <h2 className="text-xl font-semibold text-white">
+                {selectedCoin.name} Details
+              </h2>
+              <button
+                onClick={closeModal}
+                className="text-white text-lg font-bold"
+              >
+                ✖
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 mb-4">
+              <img
+                src={selectedCoin.image}
+                alt={selectedCoin.name}
+                width={40}
+                height={40}
+              />
+              <p className="text-gray-300 text-lg">{selectedCoin.name}</p>
+            </div>
+
+            <p className="text-gray-400 mb-2">
+              <strong className="text-white">Price:</strong> $
+              {selectedCoin.current_price?.toLocaleString()}
+            </p>
+
+            <p className="text-gray-400 mb-2">
+              <strong className="text-white">24h Change:</strong>{" "}
+              {selectedCoin.price_change_percentage_24h?.toFixed(2)}%
+            </p>
+
+            <p className="text-gray-400 mb-4">
+              <strong className="text-white">Market Cap:</strong> $
+              {selectedCoin.market_cap?.toLocaleString()}
+            </p>
+
+            <button
+              onClick={closeModal}
+              className="w-full bg-[var(--heading)] text-white p-2 rounded-lg hover:opacity-80 transition"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+
+
+

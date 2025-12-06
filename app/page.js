@@ -13,18 +13,27 @@ export default function LoginPage() {
       const res = await fetch(`${BACKEND_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include", // if you need cookies later
         body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.error || "Login failed");
+        alert(data.error || "Invalid credentials");
         return;
       }
 
+      // Save JWT Token Before 2FA
       localStorage.setItem("token", data.token);
 
+      // If backend says 2FA is required → redirect to 2FA page
+      if (data && data["2fa_required"]) {
+        router.push("/2fa");
+        return;
+      }
+
+      // If no 2FA → directly to dashboard
       router.push("/dashboard");
     } catch (err) {
       alert("Something went wrong");

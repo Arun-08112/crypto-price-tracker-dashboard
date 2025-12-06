@@ -30,15 +30,22 @@ export default function CoinDetails({ params }) {
   if (!coin) return <p className="p-6 text-gray-400">Loading coin...</p>;
   if (coinErr) return <p className="p-6 text-red-500">Error loading coin.</p>;
 
-  const { labels, prices } = useMemo(() => {
-    if (!chartData?.prices) return { labels: [], prices: [] };
-    const labs = chartData.prices.map((p) => {
+const labels = chartData?.prices
+  ? chartData.prices.map((p) => {
       const d = new Date(p[0]);
-      return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-    });
-    const vals = chartData.prices.map((p) => p[1]);
-    return { labels: labs, prices: vals };
-  }, [chartData]);
+      return d.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    })
+  : [];
+
+const prices = chartData?.prices
+  ? chartData.prices.map((p) => p[1])
+  : [];
+
 
   return (
     <div className="p-6">
